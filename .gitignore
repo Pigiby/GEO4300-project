@@ -1,2 +1,7 @@
 data/*
 venv
+lectures
+*.csv
+*.tex
+Compendium-1.pdf
+DATASETS_spiegazione.pdf
