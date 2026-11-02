@@ -5,3 +5,19 @@ lectures
 *.tex
 Compendium-1.pdf
 DATASETS_spiegazione.pdf
+
+# LaTeX build files (only the .pdf files are tracked)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.nav
+*.snm
+*.toc
+
+# macOS
+.DS_Store
