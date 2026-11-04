@@ -21,3 +21,5 @@ DATASETS_spiegazione.pdf
 
 # macOS
 .DS_Store
+DATASETS.md
+explore_nc_files.ipynb
