@@ -87,9 +87,6 @@ for name, group in [("scatter_atmos", ["Ta", "pa", "RH", "Tw"]),
         sub = df[[X, "dU", "S"]].dropna()
         x, y = sub[X].to_numpy(), sub["dU"].to_numpy()
         ax.hexbin(x, y, gridsize=45, mincnt=1, cmap="viridis", bins="log")
-        slope, icpt = np.polyfit(x, y, 1)
-        xl = np.linspace(x.min(), x.max(), 200)
-        ax.plot(xl, icpt + slope * xl, color="red", lw=1.6)
         ax.axhline(-0.2, color="white", ls="--", lw=1.4)
         ax.set_title(f"{X}:  r(ΔU) = {sub[X].corr(sub['dU']):.2f},   "
                      f"r(S) = {sub[X].corr(sub['S']):.2f}", fontsize=12)
