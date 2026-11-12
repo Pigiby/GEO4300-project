@@ -28,15 +28,16 @@ wind.columns = heights
 wind[wind < 0] = np.nan
 
 dU = (wind[102] - wind[41]).rename("dU")
-S = (dU < -0.2).astype(float).where(dU.notna())
+TAU = 0.2  # WNS threshold tau (m/s), current choice
+S = (dU < -TAU).astype(float).where(dU.notna())
 
 # ---- Figure A: histogram of dU --------------------------------------------
 fig, ax = plt.subplots(figsize=(6.5, 4.2))
 bins = np.arange(-6, 6.01, 0.1)
 ax.hist(dU.dropna(), bins=bins, color=C1, alpha=0.85)
-ax.hist(dU[dU < -0.2].dropna(), bins=bins, color=C2, alpha=0.95,
-        label=f"WNS: $\\Delta U<-0.2$ m/s ({S.mean()*100:.1f}% of hours)")
-ax.axvline(-0.2, color="k", ls="--", lw=1)
+ax.hist(dU[dU < -TAU].dropna(), bins=bins, color=C2, alpha=0.95,
+        label=f"WNS: $\\Delta U<-\\tau$, $\\tau={TAU}$ m/s ({S.mean()*100:.1f}% of hours)")
+ax.axvline(-TAU, color="k", ls="--", lw=1)
 ax.set_yscale("log")
 ax.set_xlabel(r"$\Delta U = U_{102}-U_{41}$ (m/s)")
 ax.set_ylabel("Number of hours (log)")
@@ -50,7 +51,7 @@ fig, ax = plt.subplots(figsize=(6.5, 4.2))
 ax.bar(monthly.index, monthly.values, color=C2)
 ax.set_xticks(range(1, 13))
 ax.set_xticklabels(list("JFMAMJJASOND"))
-ax.set_ylabel("WNS hours (%)")
+ax.set_ylabel(f"WNS hours (%), $\\tau={TAU}$ m/s")
 ax.set_xlabel("Month (Jul 2024 – Jun 2026 pooled)")
 ax.axhline(S.mean() * 100, color=C3, ls="--", lw=1, label="all-year mean")
 ax.legend(frameon=False, fontsize=10)
@@ -66,19 +67,21 @@ sensors = {
     "Ta": ("air_temperature", "air_temp_34m", "Air temperature (°C)"),
     "pa": ("air_pressure", "air_pressure_21m", "Air pressure (hPa)"),
     "RH": ("relative_humidity", "rel_humidity_34m", "Relative humidity (%)"),
-    "Tw": ("sea_temperature", "sea_temp_AWAC_30m", "Sea temperature (°C)"),
+    "Tw": ("sea_temperature", "sea_temp_T40_3m", "Sea temperature, 3 m (°C)"),
     "Hm0": ("wave", "Hm0", "Significant wave height (m)"),
     "Hmax": ("wave", "Hmax", "Maximum wave height (m)"),
     "Tp": ("wave", "Tp", "Peak wave period (s)"),
     "Tm02": ("wave", "Tm02", "Mean wave period (s)"),
 }
 pred = pd.DataFrame({k: load(f, n) for k, (f, n, _) in sensors.items()})
+# Sea temperature at 3 m: fill the gaps of the T40 sensor with the NKE sensor at the same depth
+pred["Tw"] = pred["Tw"].combine_first(load("sea_temperature", "sea_temp_NKE_3m"))
 pred.loc[~pred["RH"].between(0, 100), "RH"] = np.nan
 for c in ["Hm0", "Hmax", "Tp", "Tm02"]:
     pred.loc[pred[c] <= 0, c] = np.nan
 pred.loc[pred["Hmax"] < pred["Hm0"], "Hmax"] = np.nan
 df = pred.join(dU, how="inner")
-df["S"] = (df["dU"] < -0.2).astype(float).where(df["dU"].notna())
+df["S"] = (df["dU"] < -TAU).astype(float).where(df["dU"].notna())
 
 for name, group in [("scatter_atmos", ["Ta", "pa", "RH", "Tw"]),
                     ("scatter_waves", ["Hm0", "Hmax", "Tp", "Tm02"])]:
@@ -87,7 +90,7 @@ for name, group in [("scatter_atmos", ["Ta", "pa", "RH", "Tw"]),
         sub = df[[X, "dU", "S"]].dropna()
         x, y = sub[X].to_numpy(), sub["dU"].to_numpy()
         ax.hexbin(x, y, gridsize=45, mincnt=1, cmap="viridis", bins="log")
-        ax.axhline(-0.2, color="white", ls="--", lw=1.4)
+        ax.axhline(-TAU, color="white", ls="--", lw=1.4)
         ax.set_title(f"{X}:  r(ΔU) = {sub[X].corr(sub['dU']):.2f},   "
                      f"r(S) = {sub[X].corr(sub['S']):.2f}", fontsize=12)
         ax.set_xlabel(sensors[X][2])
